@@ -169,7 +169,7 @@ function reply(q) {
   const s = q.toLowerCase();
   let best = null, bestScore = 0;
   for (const a of ANSWERS) {
-    const score = a.keys.filter(k => s.includes(k)).length;
+    const score = a.keys.filter(k => new RegExp("\\b" + k).test(s)).length;
     if (score > bestScore) { best = a; bestScore = score; }
   }
   if (!best && /\bwaste\b/.test(s)) best = ANSWERS[0];
