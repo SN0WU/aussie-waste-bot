@@ -129,7 +129,7 @@ ${DATA.categories.map(([n, v]) => `• ${n}: ${v} million tonnes`).join("\n")}
 Together these make up about ${Math.round(DATA.categories.reduce((s, c) => s + c[1], 0) / DATA.wasteMt * 100)}% of all waste.`
   },
   {
-    keys: ["person", "me", "each", "capita", "household", "individual"],
+    keys: ["person", "me", "my", "share", "each", "capita", "household", "individual"],
     chip: "What's my share?",
     text: () => `On average, each Australian accounts for:
 • about ${DATA.perPersonT} tonnes of waste a year (around ${fmt(DATA.perPersonT * 1000 / 52)} kg a week)
