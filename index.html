@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aussie Waste Bot</title>
+<style>
+  :root { --green:#1f7a4d; --bg:#f4f7f5; --bot:#ffffff; --me:#d9f2e4; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:#1b1b1b; }
+  header { background:var(--green); color:#fff; padding:16px 20px; }
+  header h1 { margin:0; font-size:1.3rem; }
+  header p { margin:4px 0 0; opacity:.9; font-size:.9rem; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  .counters { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
+  .card { background:#fff; border-radius:12px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .card .label { font-size:.8rem; color:#555; text-transform:uppercase; letter-spacing:.03em; }
+  .card .num { font-size:1.6rem; font-weight:700; color:var(--green); margin:4px 0; font-variant-numeric:tabular-nums; }
+  .card .sub { font-size:.85rem; color:#444; }
+  #chat { background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:12px; height:380px; overflow-y:auto; }
+  .msg { max-width:85%; padding:10px 12px; border-radius:12px; margin:6px 0; line-height:1.4; white-space:pre-line; }
+  .bot { background:#eef3f0; }
+  .me { background:var(--me); margin-left:auto; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .chips button { border:1px solid var(--green); background:#fff; color:var(--green); border-radius:999px; padding:6px 12px; cursor:pointer; font-size:.85rem; }
+  .chips button:hover { background:var(--green); color:#fff; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:10px 12px; border-radius:8px; border:1px solid #bbb; font-size:1rem; }
+  form button { background:var(--green); color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:1rem; cursor:pointer; }
+  footer { font-size:.75rem; color:#555; margin-top:16px; }
+  footer a { color:var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aussie Waste Bot</h1>
+  <p>Plain-English answers on how much rubbish Australia makes each year, and the greenhouse gas it causes.</p>
+</header>
+<main>
+  <div class="counters">
+    <div class="card">
+      <div class="label">Waste made so far this year</div>
+      <div class="num" id="wasteCounter">0</div>
+      <div class="sub">tonnes, ticking at the national yearly rate</div>
+    </div>
+    <div class="card">
+      <div class="label">Greenhouse gas from waste so far this year</div>
+      <div class="num" id="ghgCounter">0</div>
+      <div class="sub">tonnes of CO₂-equivalent</div>
+    </div>
+  </div>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <div class="chips" id="chips"></div>
+
+  <form id="form">
+    <input id="input" placeholder="Ask me something, e.g. How much waste does Australia make?" autocomplete="off">
+    <button type="submit">Ask</button>
+  </form>
+
+  <footer>
+    Sources:
+    <a href="https://www.dcceew.gov.au/environment/protection/waste/publications/national-waste-resource-recovery-report-2026" target="_blank" rel="noopener">National Waste and Resource Recovery Report 2026</a> (data for 2024–25) and
+    <a href="https://www.dcceew.gov.au/sites/default/files/documents/quarterly-update-australias-national-greenhouse-gas-inventory-march-2026.pdf" target="_blank" rel="noopener">National Greenhouse Gas Inventory Quarterly Update, March 2026</a> (year to March 2026).
+    Both from the Australian Government (DCCEEW), CC BY 4.0.
+  </footer>
+</main>
+
+<script>
+const DATA = {
+  wasteYear: "2024–25",
+  wasteMt: 79.0,
+  recycledMt: 50.6,
+  disposedMt: 25.7,
+  recoveryRate: 67.5,
+  perPersonT: 2.9,
+  categories: [["Building and demolition materials", 27.4], ["Organics (food, garden, timber)", 15.5], ["Ash from coal power stations", 10.3]],
+  ghgYear: "year to March 2026",
+  wasteGhgMt: 13.5,
+  nationalGhgMt: 455.6,
+  wasteGhgShare: 3.0,
+};
+const population = DATA.wasteMt / DATA.perPersonT; // millions
+const ghgPerPersonT = DATA.wasteGhgMt / population;
+const ghgPerTonneLandfilled = DATA.wasteGhgMt / DATA.disposedMt;
+
+const fmt = n => n.toLocaleString("en-AU", { maximumFractionDigits: 0 });
+
+const ANSWERS = [
+  {
+    keys: ["how much waste", "total waste", "waste does", "rubbish", "garbage", "trash", "tonnes of waste", "waste a year", "annual waste"],
+    chip: "How much waste does Australia make?",
+    text: () => `In ${DATA.wasteYear}, Australia threw out about ${DATA.wasteMt} million tonnes of waste.
+
+That works out to roughly ${DATA.perPersonT} tonnes for every person, which is about the weight of two small cars each.`
+  },
+  {
+    keys: ["greenhouse", "emission", "co2", "carbon", "climate", "methane", "gas"],
+    chip: "How much greenhouse gas comes from waste?",
+    text: () => `Waste caused about ${DATA.wasteGhgMt} million tonnes of greenhouse gas (counted as CO₂-equivalent) in the ${DATA.ghgYear}.
+
+That's about ${DATA.wasteGhgShare}% of all of Australia's emissions (${DATA.nationalGhgMt} million tonnes). For each person it's roughly ${ghgPerPersonT.toFixed(1)} tonnes a year.
+
+Most of it is methane, a strong greenhouse gas. It comes from food scraps, garden clippings and paper rotting in landfill without air, and some comes from treating sewage.`
+  },
+  {
+    keys: ["ratio", "per tonne", "convert", "waste to greenhouse", "turn into", "each tonne"],
+    chip: "How much greenhouse gas per tonne of waste?",
+    text: () => `Rough rule of thumb: Australia sends about ${DATA.disposedMt} million tonnes of waste to landfill a year, and waste causes about ${DATA.wasteGhgMt} million tonnes of greenhouse gas.
+
+So for every tonne that ends up in landfill, there's roughly ${ghgPerTonneLandfilled.toFixed(1)} tonnes of greenhouse gas.
+
+That's only a rough guide. The emissions also include sewage treatment and older rubbish that's still rotting in old landfills.`
+  },
+  {
+    keys: ["recycl", "recover"],
+    chip: "How much gets recycled?",
+    text: () => `About ${DATA.recycledMt} million tonnes was recycled in ${DATA.wasteYear}.
+
+Counting recycling and turning waste into energy together, ${DATA.recoveryRate}% of waste was put to use instead of being thrown away. The other ${DATA.disposedMt} million tonnes mostly went to landfill.`
+  },
+  {
+    keys: ["what kind", "type", "categor", "biggest", "made of", "what is"],
+    chip: "What kind of waste is it?",
+    text: () => `The three biggest types of waste in ${DATA.wasteYear} were:
+${DATA.categories.map(([n, v]) => `• ${n}: ${v} million tonnes`).join("\n")}
+
+Together these make up about ${Math.round(DATA.categories.reduce((s, c) => s + c[1], 0) / DATA.wasteMt * 100)}% of all waste.`
+  },
+  {
+    keys: ["person", "me", "each", "capita", "household", "individual"],
+    chip: "What's my share?",
+    text: () => `On average, each Australian accounts for:
+• about ${DATA.perPersonT} tonnes of waste a year (around ${fmt(DATA.perPersonT * 1000 / 52)} kg a week)
+• about ${ghgPerPersonT.toFixed(1)} tonnes of greenhouse gas from that waste
+
+This includes waste from businesses and building sites, not just your household bin.`
+  },
+  {
+    keys: ["help", "reduce", "less", "tip", "what can i do"],
+    chip: "How can I help?",
+    text: () => `Simple things that help:
+• Keep food scraps and garden waste out of landfill. Use a FOGO/green bin or compost, because rotting food is what makes methane.
+• Recycle properly, following your council's rules.
+• Buy less single-use stuff, and repair or reuse where you can.`
+  },
+  {
+    keys: ["source", "where", "data", "trust", "accurate", "official"],
+    chip: "Where do these numbers come from?",
+    text: () => `All of these numbers come from the Australian Government's climate and environment department (DCCEEW):
+• Waste: National Waste and Resource Recovery Report 2026 (data for ${DATA.wasteYear})
+• Greenhouse gas: National Greenhouse Gas Inventory Quarterly Update (${DATA.ghgYear})
+
+Links are at the bottom of the page.`
+  },
+];
+
+const chat = document.getElementById("chat");
+function add(text, who) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function reply(q) {
+  const s = q.toLowerCase();
+  let best = null, bestScore = 0;
+  for (const a of ANSWERS) {
+    const score = a.keys.filter(k => s.includes(k)).length;
+    if (score > bestScore) { best = a; bestScore = score; }
+  }
+  if (!best && /\bwaste\b/.test(s)) best = ANSWERS[0];
+  return best ? best.text()
+    : "Sorry, I didn't catch that. Try asking how much waste Australia makes, how much greenhouse gas it causes, or how much gets recycled. You can also tap one of the buttons below.";
+}
+
+function ask(q) {
+  if (!q.trim()) return;
+  add(q, "me");
+  setTimeout(() => add(reply(q), "bot"), 250);
+}
+
+const chips = document.getElementById("chips");
+for (const a of ANSWERS) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = a.chip;
+  b.onclick = () => ask(a.chip);
+  chips.appendChild(b);
+}
+
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const i = document.getElementById("input");
+  ask(i.value);
+  i.value = "";
+});
+
+add(`G'day! I'm the Aussie Waste Bot.
+
+Short answer: Australia makes about ${DATA.wasteMt} million tonnes of waste a year, and that waste causes about ${DATA.wasteGhgMt} million tonnes of greenhouse gas.
+
+Ask me anything about it, or tap a button below.`, "bot");
+
+// Counters: amount generated since 1 Jan this year at the national yearly rate
+function tick() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const end = new Date(now.getFullYear() + 1, 0, 1);
+  const frac = (now - start) / (end - start);
+  document.getElementById("wasteCounter").textContent = fmt(DATA.wasteMt * 1e6 * frac);
+  document.getElementById("ghgCounter").textContent = fmt(DATA.wasteGhgMt * 1e6 * frac);
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
